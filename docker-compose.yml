@@ -1,0 +1,62 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: ragchat-postgres
+    environment:
+      POSTGRES_DB: ragchatdb
+      POSTGRES_USER: ragchat_user
+      POSTGRES_PASSWORD: ragchat_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - ragchat-network
+
+  # pgAdmin for database management
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: ragchat-pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@ragchat.com
+      PGADMIN_DEFAULT_PASSWORD: admin123
+    ports:
+      - "8081:80"
+    depends_on:
+      - postgres
+    networks:
+      - ragchat-network
+
+  # RAG Chat Storage Service
+  chat-storage-service:
+    build: .
+    container_name: ragchat-storage-service
+    environment:
+      DATABASE_URL: jdbc:postgresql://postgres:5432/ragchatdb
+      DATABASE_USERNAME: ragchat_user
+      DATABASE_PASSWORD: ragchat_password
+      DATABASE_DRIVER: org.postgresql.Driver
+      JPA_DDL_AUTO: update
+      JPA_SHOW_SQL: false
+      JPA_DATABASE_PLATFORM: org.hibernate.dialect.PostgreSQLDialect
+      H2_CONSOLE_ENABLED: false
+      API_KEY: your-super-secret-api-key-change-this-in-production
+      RATE_LIMIT_RPM: 100
+      LOG_LEVEL: INFO
+      SECURITY_LOG_LEVEL: WARN
+    ports:
+      - "8080:8080"
+    depends_on:
+      - postgres
+    networks:
+      - ragchat-network
+
+volumes:
+  postgres_data:
+
+networks:
+  ragchat-network:
+    driver: bridge
